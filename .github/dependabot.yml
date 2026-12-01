@@ -1,0 +1,21 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Etc/UTC
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: ci
+      include: scope        # -> "ci(deps): bump actions/checkout from 7 to 8"
+    cooldown:
+      default-days: 7
+      semver-major-days: 14   # let majors settle before proposing them
+    groups:
+      actions-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    # majors deliberately ungrouped -> one reviewable PR each

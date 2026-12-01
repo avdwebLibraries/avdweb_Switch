@@ -19,22 +19,22 @@ jobs:
   format:
     runs-on: ubuntu-latest
     permissions:
-      contents: write            # only exercised on same-repo PRs
+      contents: write # only exercised on same-repo PRs
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) && github.head_ref || '' }}
+          ref: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]') && github.head_ref || '' }}
           fetch-depth: 2
 
       # GATE. Fails the job outright unless we're allowed to auto-fix.
       - name: Verify formatting
         id: fmt
-        continue-on-error: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+        continue-on-error: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}
         uses: jidicula/clang-format-action@v4.19.0
         with:
-          clang-format-version: '23'
-          check-path: '.'
-          fallback-style: 'Google'
+          clang-format-version: "23"
+          check-path: "."
+          fallback-style: "Google"
           include-regex: '^.*\.(cpp|h|hpp|c|ino)$'
           exclude-regex: '^\./?(ci|bin)/'
 
@@ -62,11 +62,11 @@ jobs:
           fi
           # check.sh drops this in the workspace; don't commit it
           rm -f failing-files.txt
-      
+
       - name: Verify formatting
         uses: jidicula/clang-format-action@v4.19.0
         with:
-          clang-format-version: '23'
+          clang-format-version: "23"
           include-regex: '^.*\.(cpp|h|hpp|c|ino)$'
           exclude-regex: '^\./?(ci|bin)/'
 
