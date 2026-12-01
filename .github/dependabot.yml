@@ -13,9 +13,7 @@ updates:
       include: scope        # -> "ci(deps): bump actions/checkout from 7 to 8"
     cooldown:
       default-days: 7
-      semver-major-days: 14   # let majors settle before proposing them
     groups:
       actions-minor-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
-    # majors deliberately ungrouped -> one reviewable PR each
