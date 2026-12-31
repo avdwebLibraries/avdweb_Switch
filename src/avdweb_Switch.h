@@ -50,6 +50,7 @@ public:
         unsigned long doubleClickPeriod = 250,
         unsigned long deglitchPeriod = 10);
     bool poll(); // Returns 1 if switched
+    bool process(bool state); // Process an externally read input level; returns 1 if switched. Raw level: HIGH or LOW
     bool switched(); // will be refreshed by poll()
     bool on();
     bool pushed(); // will be refreshed by poll()
@@ -71,7 +72,7 @@ public:
         doubleClickPeriod;
 
 protected:
-    bool process(); // not inline, used in child class
+    bool process(); // not inline, used in child class; uses the current input member and millis()
     void inline deglitch();
     void inline debounce();
     void inline calcLongPress();
@@ -83,7 +84,7 @@ protected:
     const byte pin;
     const bool polarity;
     bool input, lastInput, equal, deglitched, debounced, _switched, _longPress,
-        longPressDisable, _doubleClick, _singleClick, singleClickDisable;
+        longPressDisable, _doubleClick, _singleClick, singleClickDisable, pushedValid;
 
     // Event callbacks
     switchCallback_t _pushedCallback = nullptr;

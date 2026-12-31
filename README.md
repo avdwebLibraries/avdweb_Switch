@@ -8,6 +8,7 @@ Supports defining callback functions.
 - External pull-up resistors are not required.
 - Supports also long press, double click, and single click detection.
 - Callback functions.
+- `process()` for switches read through I/O expanders or other external hardware.
 
 ## Introduction
 Switches and push buttons need debouncing. It is straightforward to do this with software, using this library.
@@ -37,6 +38,21 @@ After refreshing the status, it can be checked with get functions. For example:
 ```c
 if(buttonGND.pushed()) Serial.print("pushed");
 ```
+
+### Reading switches through external hardware
+
+When a switch is not connected directly to a microcontroller pin, for example when it is read through an I2C expander such as a PCF8574 or a shared bus, pass the raw input level to `process()` instead of calling `poll()`:
+
+```C++
+Switch buttonPCF = Switch(4); // the constructor still needs a valid pin
+...
+uint8_t level = pcf.read(4); // raw logic level, e.g. LOW when the button is pressed
+buttonPCF.process(level);    // returns true if switched
+```
+
+`process()` applies the same de-glitching, debouncing and event detection as `poll()`, takes its timestamp from `millis()`, and uses the same event getters and callbacks. The argument is the raw pin level (`HIGH` or `LOW`), so `polarity` still determines which level means "on". Call it at least every `20ms`, just like `poll()`.
+
+A derived class can also use the protected `process()` without an argument after assigning the new level to the protected `input` member. Each call refreshes the time base from `millis()`.
 
 Any event occurs based on the de-glitched and debounced pin signal. See below for details on this function of the library that happens transparently.
 
@@ -120,9 +136,9 @@ See the example in the library for a complete working program.
 
 ### Notes
 
-The poll instruction must be called at least `50 times` per second, i.e. every `20ms`; it takes about 20us in Arduino.
+The `poll()` or `process()` instruction must be called at least `50 times` per second, i.e. every `20ms`; it takes about 20us in Arduino.
 
-The button states are saved till the next poll. Then all previous button states will be cleared, so the button states must be read every poll interval, after calling the poll function.
+The button states are saved till the next `poll()` or `process()` call. Then all previous button states will be cleared, so the button states must be read every poll interval, after calling the poll or process function.
 
 Reading a button several times within a poll interval gives the same value, so reading doesn't clear the button state.
 

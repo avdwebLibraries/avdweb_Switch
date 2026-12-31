@@ -163,21 +163,45 @@ Switch::Switch(byte _pin, byte PinMode, bool polarity,
     , polarity(polarity)
 {
     pinMode(pin, PinMode);
-    switchedTime = millis();
-    debounced = digitalRead(pin);
+
+    const unsigned long startTime = millis();
+    const bool startLevel = digitalRead(pin);
+
+    input = startLevel;
+    lastInput = startLevel;
+    equal = false;
+    deglitched = startLevel;
+    debounced = startLevel;
+    _switched = false;
+    _longPress = false;
+    longPressDisable = false;
+    _doubleClick = false;
+    _singleClick = false;
     singleClickDisable = true;
+    pushedValid = false;
+    deglitchTime = startTime;
+    switchedTime = startTime;
+    pushedTime = startTime;
+    releasedTime = startTime;
+    ms = startTime;
     poll();
 }
 
 bool Switch::poll()
 {
     input = digitalRead(pin);
-    ms = millis();
+    return process();
+}
+
+bool Switch::process(bool state)
+{
+    input = state;
     return process();
 }
 
 bool Switch::process()
 {
+    ms = millis();
     deglitch();
     debounce();
     calcSingleClick();
@@ -189,6 +213,7 @@ bool Switch::process()
             if (_beepAllCallback)
                 _beepAllCallback(_beepAllCallbackParam);
             pushedTime = ms;
+            pushedValid = true;
         } else {
             releasedTime = ms;
         }
@@ -226,7 +251,7 @@ void inline Switch::calcSingleClick()
 {
     _singleClick = false;
     if (pushed()) {
-        if ((ms - pushedTime) >= doubleClickPeriod) {
+        if (!pushedValid || ((ms - pushedTime) >= doubleClickPeriod)) {
             singleClickDisable = false; // resets when pushed not in second click of doubleclick
         } else {
             singleClickDisable = true; // silence single click in second cl. doublecl.
@@ -240,7 +265,7 @@ void inline Switch::calcSingleClick()
 
 void inline Switch::calcDoubleClick()
 {
-    _doubleClick = pushed() && ((ms - pushedTime) < doubleClickPeriod);
+    _doubleClick = pushed() && pushedValid && ((ms - pushedTime) < doubleClickPeriod);
 }
 
 void inline Switch::calcLongPress()
