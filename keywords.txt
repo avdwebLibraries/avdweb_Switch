@@ -28,6 +28,7 @@ setReleasedCallback	KEYWORD2
 setLongPressCallback	KEYWORD2
 setDoubleClickCallback	KEYWORD2
 setSingleClickCallback	KEYWORD2
+setBeepAllCallback	KEYWORD2
 
 #######################################
 # Instances (KEYWORD2)
@@ -36,4 +37,6 @@ setSingleClickCallback	KEYWORD2
 #######################################
 # Constants (LITERAL1)
 #######################################
+
+NO_PIN	LITERAL1
 

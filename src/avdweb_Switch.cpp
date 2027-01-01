@@ -162,10 +162,16 @@ Switch::Switch(byte _pin, byte PinMode, bool polarity,
     , pin(_pin)
     , polarity(polarity)
 {
-    pinMode(pin, PinMode);
-
     const unsigned long startTime = millis();
-    const bool startLevel = digitalRead(pin);
+    bool startLevel;
+
+    if (pin == NO_PIN) {
+        // No hardware pin: start in the released (off) state.
+        startLevel = !polarity;
+    } else {
+        pinMode(pin, PinMode);
+        startLevel = digitalRead(pin);
+    }
 
     input = startLevel;
     lastInput = startLevel;
@@ -184,11 +190,16 @@ Switch::Switch(byte _pin, byte PinMode, bool polarity,
     pushedTime = startTime;
     releasedTime = startTime;
     ms = startTime;
-    poll();
+    if (pin != NO_PIN) {
+        poll();
+    }
 }
 
 bool Switch::poll()
 {
+    if (pin == NO_PIN) {
+        return false; // no hardware pin; use process()
+    }
     input = digitalRead(pin);
     return process();
 }
@@ -222,7 +233,7 @@ bool Switch::process()
     return _switched;
 }
 
-void inline Switch::deglitch()
+inline void Switch::deglitch()
 {
     if (input == lastInput)
         equal = 1;
@@ -238,7 +249,7 @@ void inline Switch::deglitch()
     lastInput = input;
 }
 
-void inline Switch::debounce()
+inline void Switch::debounce()
 {
     _switched = 0;
     if ((deglitched != debounced) && ((ms - switchedTime) > debouncePeriod)) {
@@ -247,7 +258,7 @@ void inline Switch::debounce()
     }
 }
 
-void inline Switch::calcSingleClick()
+inline void Switch::calcSingleClick()
 {
     _singleClick = false;
     if (pushed()) {
@@ -263,12 +274,12 @@ void inline Switch::calcSingleClick()
     }
 }
 
-void inline Switch::calcDoubleClick()
+inline void Switch::calcDoubleClick()
 {
     _doubleClick = pushed() && pushedValid && ((ms - pushedTime) < doubleClickPeriod);
 }
 
-void inline Switch::calcLongPress()
+inline void Switch::calcLongPress()
 {
     _longPress = false;
     if (released())

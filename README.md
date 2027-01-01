@@ -41,16 +41,16 @@ if(buttonGND.pushed()) Serial.print("pushed");
 
 ### Reading switches through external hardware
 
-When a switch is not connected directly to a microcontroller pin, for example when it is read through an I2C expander such as a PCF8574 or a shared bus, pass the raw input level to `process()` instead of calling `poll()`:
+When a switch is not connected directly to a microcontroller pin, for example when it is read through an I2C expander such as a PCF8574 or a shared bus, create the switch with `Switch::NO_PIN` and pass the raw input level to `process()` instead of calling `poll()`:
 
 ```C++
-Switch buttonPCF = Switch(4); // the constructor still needs a valid pin
+Switch buttonPCF = Switch(Switch::NO_PIN); // no pin; driven by process()
 ...
 uint8_t level = pcf.read(4); // raw logic level, e.g. LOW when the button is pressed
 buttonPCF.process(level);    // returns true if switched
 ```
 
-`process()` applies the same de-glitching, debouncing and event detection as `poll()`, takes its timestamp from `millis()`, and uses the same event getters and callbacks. The argument is the raw pin level (`HIGH` or `LOW`), so `polarity` still determines which level means "on". Call it at least every `20ms`, just like `poll()`.
+`Switch::NO_PIN` reserves no microcontroller pin: the switch starts in the released state, `poll()` always returns `false`, and the input comes only from `process()`. `process()` applies the same de-glitching, debouncing and event detection as `poll()`, takes its timestamp from `millis()`, and uses the same event getters and callbacks. The argument is the raw pin level (`HIGH` or `LOW`), so `polarity` still determines which level means "on". Call it at least every `20ms`, just like `poll()`.
 
 A derived class can also use the protected `process()` without an argument after assigning the new level to the protected `input` member. Each call refreshes the time base from `millis()`.
 
@@ -142,7 +142,7 @@ The button states are saved till the next `poll()` or `process()` call. Then all
 
 Reading a button several times within a poll interval gives the same value, so reading doesn't clear the button state.
 
-### SUGESTION: Using an interrupt service routine for polling the buttons
+### SUGGESTION: Using an interrupt service routine for polling the buttons
 
 Polling buttons has a high priority and should be done often. Slow functions such as `Serial.print()` may disrupt the timing.
 
@@ -238,7 +238,7 @@ A debounce period of `50ms` is a safe value; it doesn't hurt the reaction time, 
 See the following pseudocode:
 
 ```C++
-if((current_deglitched != previous_debounced) & ((current_ms - last_switchedTime) >= debouncePeriod)) current_debounced = current_deglitched;
+if((current_deglitched != previous_debounced) && ((current_ms - last_switchedTime) > debouncePeriod)) current_debounced = current_deglitched;
 // otherwise current_debounced stays the same as previous_debounced
 ```
 
@@ -360,7 +360,7 @@ Thanks to the contributors for making this library great
 - Sébastien Celles [@scls19fr](https://github.com/scls19fr) for helping with the Properties file.
 - Martin-Laclaustra [@Martin-Laclaustra](https://github.com/Martin-Laclaustra)
 	
-	- Remvoing `Streaming.h` dependency.
+	- Removing `Streaming.h` dependency.
 	- Adding Callback function example.
 	- Updates to the documentation.
 	- Various Bug fixes to the Library and much more.
