@@ -162,22 +162,57 @@ Switch::Switch(byte _pin, byte PinMode, bool polarity,
     , pin(_pin)
     , polarity(polarity)
 {
-    pinMode(pin, PinMode);
-    switchedTime = millis();
-    debounced = digitalRead(pin);
+    const unsigned long startTime = millis();
+    bool startLevel;
+
+    if (pin == NO_PIN) {
+        // No hardware pin: start in the released (off) state.
+        startLevel = !polarity;
+    } else {
+        pinMode(pin, PinMode);
+        startLevel = digitalRead(pin);
+    }
+
+    input = startLevel;
+    lastInput = startLevel;
+    equal = false;
+    deglitched = startLevel;
+    debounced = startLevel;
+    _switched = false;
+    _longPress = false;
+    longPressDisable = false;
+    _doubleClick = false;
+    _singleClick = false;
     singleClickDisable = true;
-    poll();
+    pushedValid = false;
+    deglitchTime = startTime;
+    switchedTime = startTime;
+    pushedTime = startTime;
+    releasedTime = startTime;
+    ms = startTime;
+    if (pin != NO_PIN) {
+        poll();
+    }
 }
 
 bool Switch::poll()
 {
+    if (pin == NO_PIN) {
+        return false; // no hardware pin; use process()
+    }
     input = digitalRead(pin);
-    ms = millis();
+    return process();
+}
+
+bool Switch::process(bool state)
+{
+    input = state;
     return process();
 }
 
 bool Switch::process()
 {
+    ms = millis();
     deglitch();
     debounce();
     calcSingleClick();
@@ -189,6 +224,7 @@ bool Switch::process()
             if (_beepAllCallback)
                 _beepAllCallback(_beepAllCallbackParam);
             pushedTime = ms;
+            pushedValid = true;
         } else {
             releasedTime = ms;
         }
@@ -197,7 +233,7 @@ bool Switch::process()
     return _switched;
 }
 
-void inline Switch::deglitch()
+inline void Switch::deglitch()
 {
     if (input == lastInput)
         equal = 1;
@@ -213,7 +249,7 @@ void inline Switch::deglitch()
     lastInput = input;
 }
 
-void inline Switch::debounce()
+inline void Switch::debounce()
 {
     _switched = 0;
     if ((deglitched != debounced) && ((ms - switchedTime) > debouncePeriod)) {
@@ -222,11 +258,11 @@ void inline Switch::debounce()
     }
 }
 
-void inline Switch::calcSingleClick()
+inline void Switch::calcSingleClick()
 {
     _singleClick = false;
     if (pushed()) {
-        if ((ms - pushedTime) >= doubleClickPeriod) {
+        if (!pushedValid || ((ms - pushedTime) >= doubleClickPeriod)) {
             singleClickDisable = false; // resets when pushed not in second click of doubleclick
         } else {
             singleClickDisable = true; // silence single click in second cl. doublecl.
@@ -238,12 +274,12 @@ void inline Switch::calcSingleClick()
     }
 }
 
-void inline Switch::calcDoubleClick()
+inline void Switch::calcDoubleClick()
 {
-    _doubleClick = pushed() && ((ms - pushedTime) < doubleClickPeriod);
+    _doubleClick = pushed() && pushedValid && ((ms - pushedTime) < doubleClickPeriod);
 }
 
-void inline Switch::calcLongPress()
+inline void Switch::calcLongPress()
 {
     _longPress = false;
     if (released())

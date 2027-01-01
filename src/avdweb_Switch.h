@@ -45,11 +45,15 @@ typedef void (*switchCallback_t)(void*);
 
 class Switch {
 public:
+    // Pass as the pin to create a switch with no hardware pin; its input
+    // level is then supplied only through process().
+    enum { NO_PIN = 0xFF };
     Switch(byte _pin, byte PinMode = INPUT_PULLUP, bool polarity = LOW,
         unsigned long debouncePeriod = 50, unsigned long longPressPeriod = 300,
         unsigned long doubleClickPeriod = 250,
         unsigned long deglitchPeriod = 10);
-    bool poll(); // Returns 1 if switched
+    bool poll(); // Returns 1 if switched; always returns 0 when created with NO_PIN
+    bool process(bool state); // Process an externally read input level; returns 1 if switched. Raw level: HIGH or LOW
     bool switched(); // will be refreshed by poll()
     bool on();
     bool pushed(); // will be refreshed by poll()
@@ -71,19 +75,19 @@ public:
         doubleClickPeriod;
 
 protected:
-    bool process(); // not inline, used in child class
-    void inline deglitch();
-    void inline debounce();
-    void inline calcLongPress();
-    void inline calcDoubleClick();
-    void inline calcSingleClick();
+    bool process(); // not inline, used in child class; uses the current input member and millis()
+    inline void deglitch();
+    inline void debounce();
+    inline void calcLongPress();
+    inline void calcDoubleClick();
+    inline void calcSingleClick();
     void triggerCallbacks();
 
     unsigned long deglitchTime, switchedTime, pushedTime, releasedTime, ms;
     const byte pin;
     const bool polarity;
     bool input, lastInput, equal, deglitched, debounced, _switched, _longPress,
-        longPressDisable, _doubleClick, _singleClick, singleClickDisable;
+        longPressDisable, _doubleClick, _singleClick, singleClickDisable, pushedValid;
 
     // Event callbacks
     switchCallback_t _pushedCallback = nullptr;
